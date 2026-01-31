@@ -3,6 +3,7 @@ import {
     CancelRounded,
     Clear,
     Diversity3Rounded,
+    EventAvailable,
     EventBusy,
     EventRepeat,
     HourglassTop,
@@ -28,9 +29,10 @@ import { NoShowBadgeIcon } from "@/components/utils/NoShowBadgeIcon";
 import { PlannedNotBookedBadgeIcon } from "@/components/utils/PlannedNotBookedBadgeIcon";
 import { isClassInThePast } from "@/lib/helpers/date";
 import { hasWaitingList, stringifyClassPopularity } from "@/lib/helpers/popularity";
-import { classConfigRecurrentId, classRecurrentId } from "@/lib/helpers/recurrentId";
+import { classConfigRecurrentId, classOneTimeId, classRecurrentId } from "@/lib/helpers/recurrentId";
 import { post } from "@/lib/helpers/requests";
 import { useLiveClassData } from "@/lib/hooks/useLiveClassData";
+import { useOneTimeBooking } from "@/lib/hooks/useOneTimeBooking";
 import { useUser } from "@/lib/hooks/useUser";
 import { useUserConfig } from "@/lib/hooks/useUserConfig";
 import { useUserSessions } from "@/lib/hooks/useUserSessions";
@@ -79,9 +81,17 @@ export default function ClassInfo({
         ?.map(classConfigRecurrentId)
         .includes(classRecurrentId(_class));
 
+    const oneTimeId = classOneTimeId(_class);
+    const classHasOneTimeBooking =
+        oneTimeId !== null &&
+        userConfig?.oneTimeBookings?.map(classConfigRecurrentId).includes(oneTimeId);
+
     const [bookingLoading, setBookingLoading] = useState(false);
+    const [oneTimeBookingLoading, setOneTimeBookingLoading] = useState(false);
 
     const [cancelBookingConfirmationOpen, setCancelBookingConfirmationOpen] = useState(false);
+
+    const { addOneTimeBooking, removeOneTimeBooking } = useOneTimeBooking(chain);
 
     async function book() {
         if (token == null) return; // TODO: error handling
@@ -313,15 +323,49 @@ export default function ClassInfo({
                             >
                                 Fjern fra timeplan
                             </Button>
-                        ) : (
+                        ) : classHasOneTimeBooking ? (
                             <Button
                                 sx={{ mt: 2 }}
                                 variant={"outlined"}
-                                startIcon={<EventRepeat />}
-                                onClick={() => onUpdateConfig(classRecurrentId(_class), true)}
+                                color={"error"}
+                                startIcon={<EventBusy />}
+                                loading={oneTimeBookingLoading}
+                                onClick={async () => {
+                                    if (!token) return;
+                                    setOneTimeBookingLoading(true);
+                                    await removeOneTimeBooking(token, _class);
+                                    setOneTimeBookingLoading(false);
+                                }}
                             >
-                                Legg til i timeplan
+                                Avbryt automatisk enkeltbooking
                             </Button>
+                        ) : (
+                            <>
+                                <Button
+                                    sx={{ mt: 2 }}
+                                    variant={"outlined"}
+                                    startIcon={<EventRepeat />}
+                                    onClick={() => onUpdateConfig(classRecurrentId(_class), true)}
+                                >
+                                    Legg til i timeplan
+                                </Button>
+                                {!_class.isBookable && (
+                                    <Button
+                                        sx={{ mt: 2, ml: 1 }}
+                                        variant={"outlined"}
+                                        startIcon={<EventAvailable />}
+                                        loading={oneTimeBookingLoading}
+                                        onClick={async () => {
+                                            if (!token) return;
+                                            setOneTimeBookingLoading(true);
+                                            await addOneTimeBooking(token, _class);
+                                            setOneTimeBookingLoading(false);
+                                        }}
+                                    >
+                                        Book én gang
+                                    </Button>
+                                )}
+                            </>
                         )}
                         {!_class.isBookable &&
                             (userConfig?.active === false && classInUserConfig ? (
@@ -334,7 +378,7 @@ export default function ClassInfo({
                                 !_class.isCancelled && (
                                     <Alert sx={{ mt: 1 }} severity="info">
                                         Booking for denne timen har ikke åpnet enda
-                                        {classInUserConfig &&
+                                        {(classInUserConfig || classHasOneTimeBooking) &&
                                             userConfig?.active &&
                                             ", men den vil bli booket automatisk når bookingen åpner"}
                                     </Alert>

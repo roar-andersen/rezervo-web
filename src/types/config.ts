@@ -9,13 +9,15 @@ export interface ClassConfig {
     weekday: number;
     startTime: ClassTimeConfig;
     displayName: string;
+    specificDate?: string; // ISO date string for one-time bookings
 }
 
 export interface ChainConfig {
     active: boolean;
     recurringBookings: ClassConfig[];
+    oneTimeBookings: ClassConfig[];
 }
-export type ChainConfigPayload = ChainConfig;
+export type ChainConfigPayload = Omit<ChainConfig, "oneTimeBookings">;
 
 export interface ChainUser {
     username: string;
