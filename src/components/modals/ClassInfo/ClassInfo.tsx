@@ -289,13 +289,14 @@ export default function ClassInfo({
                                 Avbestill
                             </Button>
                         ) : (
-                            !_class.isCancelled && (
+                            !_class.isCancelled &&
+                            _class.isBookable && (
                                 <Button
                                     startIcon={hasWaitingList(_class) ? <HourglassTop /> : <Add />}
                                     color={hasWaitingList(_class) ? "warning" : "primary"}
                                     sx={{ mt: 2, mr: 1 }}
                                     variant={"outlined"}
-                                    disabled={isInThePast || !_class.isBookable}
+                                    disabled={isInThePast}
                                     onClick={() => book()}
                                     loading={bookingLoading}
                                 >

@@ -61,12 +61,25 @@ export default function AgendaSession({
         const startTimeMinute = userSession ? userSession.classData.startTime.minute : classConfig.startTime.minute;
         const activityId = userSession ? userSession.classData.activity.id.toString() : classConfig.activityId;
         const locationId = userSession ? userSession.classData.location.id : classConfig.locationId;
+        const specificDate = userSession
+            ? userSession.classData.startTime.toFormat("yyyy-MM-dd")
+            : classConfig?.specificDate;
         await putUserConfig({
             active: config.active,
             recurringBookings: config.recurringBookings.filter(
                 (cc) =>
                     !(
                         cc.weekday === weekday &&
+                        cc.startTime.hour === startTimeHour &&
+                        cc.startTime.minute === startTimeMinute &&
+                        cc.activityId === activityId &&
+                        cc.locationId === locationId
+                    ),
+            ),
+            oneTimeBookings: (config.oneTimeBookings ?? []).filter(
+                (cc) =>
+                    !(
+                        cc.specificDate === specificDate &&
                         cc.startTime.hour === startTimeHour &&
                         cc.startTime.minute === startTimeMinute &&
                         cc.activityId === activityId &&

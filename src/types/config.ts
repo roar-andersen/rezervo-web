@@ -9,11 +9,13 @@ export interface ClassConfig {
     weekday: number;
     startTime: ClassTimeConfig;
     displayName: string;
+    specificDate?: string;
 }
 
 export interface ChainConfig {
     active: boolean;
     recurringBookings: ClassConfig[];
+    oneTimeBookings?: ClassConfig[];
 }
 export type ChainConfigPayload = ChainConfig;
 
